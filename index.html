@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo do Ratinho</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Poppins:wght@400;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0d0000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            background-image: 
+                radial-gradient(ellipse at 30% 20%, rgba(255,0,0,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(255,215,0,0.1) 0%, transparent 50%);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 430px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .game-container {
+            background: linear-gradient(180deg, #9b0000 0%, #6b0000 40%, #3d0000 100%);
+            border-radius: 24px;
+            padding: 24px 18px;
+            box-shadow: 
+                0 0 80px rgba(255, 0, 0, 0.35),
+                0 0 150px rgba(255, 0, 0, 0.15),
+                0 25px 50px rgba(0, 0, 0, 0.6);
+            border: 3px solid #ffd700;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s;
+        }
+
+        .game-container.bankrupt {
+            animation: shakeContainer 0.8s ease-in-out;
+            border-color: #ff0000;
+            box-shadow: 
+                0 0 100px rgba(255, 0, 0, 0.8),
+                0 0 200px rgba(255, 0, 0, 0.3);
+        }
+
+        @keyframes shakeContainer {
+            0%, 100% { transform: translateX(0); }
+            10% { transform: translateX(-10px) rotate(-1.5deg); }
+            20% { transform: translateX(10px) rotate(1.5deg); }
+            30% { transform: translateX(-7px) rotate(-0.8deg); }
+            40% { transform: translateX(7px) rotate(0.8deg); }
+            50% { transform: translateX(-4px); }
+            60% { transform: translateX(4px); }
+            70% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.06) 0%, transparent 60%);
+            animation: rotateGlow 25s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotateGlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Efeitos */
+        .red-flash {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 0, 0, 0.7);
+            pointer-events: none;
+            z-index: 997;
+            display: none;
+        }
+        .red-flash.active {
+            display: block;
+            animation: redPulse 0.6s ease-out;
+        }
+        @keyframes redPulse {
+            0% { opacity: 0; }
+            15% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .crack-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 998;
+            display: none;
+        }
+        .crack-overlay.active { display: block; }
+        .crack-line {
+            position: absolute;
+            background: rgba(255,255,255,0.5);
+            transform-origin: center;
+            animation: crackGrow 1.2s ease-out forwards;
+        }
+        @keyframes crackGrow {
+            from { transform: scale(0); opacity: 1; }
+            to { transform: scale(1); opacity: 0.2; }
+        }
+
+        .coin-rain {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 998;
+            display: none;
+        }
+        .coin-rain.active { display: block; }
+        .falling-coin {
+            position: absolute;
+            font-size: 2.5rem;
+            animation: coinDrop linear forwards;
+        }
+        @keyframes coinDrop {
+            0% { transform: translateY(-120px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(900deg); opacity: 0; }
+        }
+
+        /* Game Over Modal */
+        .gameover-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.96);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .gameover-modal.active {
+            display: flex;
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .gameover-card {
+            text-align: center;
+            animation: bounceIn 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            background: linear-gradient(180deg, #4a0000, #1a0000);
+            padding: 35px 28px;
+            border-radius: 28px;
+            border: 3px solid #ff0000;
+            box-shadow: 0 0 100px rgba(255,0,0,0.6), 0 0 200px rgba(255,0,0,0.2);
+            max-width: 400px;
+            width: 90%;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.2); opacity: 0; }
+            50% { transform: scale(1.1); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .gameover-rat {
+            font-size: 6rem;
+            margin: 0 auto 15px;
+            animation: floatSad 2.5s infinite;
+            display: block;
+        }
+        @keyframes floatSad {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-18px); }
+        }
+
+        .gameover-title {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 2.8rem;
+            color: #ff1a1a;
+            text-shadow: 
+                0 0 50px rgba(255,0,0,0.9),
+                0 0 100px rgba(255,0,0,0.4),
+                0 4px 8px rgba(0,0,0,0.6);
+            margin: 10px 0;
+            letter-spacing: 4px;
+        }
+        .gameover-subtitle {
+            color: #ffd700;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+        .gameover-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #ffd700;
+            border-radius: 30px;
+            color: #fff;
+            font-size: 1.05rem;
+            text-align: center;
+            margin-bottom: 14px;
+            outline: none;
+            letter-spacing: 2px;
+        }
+        .gameover-input::placeholder { color: #777; }
+        .gameover-btn {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid #ffd700;
+            border-radius: 30px;
+            background: linear-gradient(180deg, #ffd700, #ff8c00);
+            color: #5c0000;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 1.1rem;
+            cursor: pointer;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            box-shadow: 0 8px 30px rgba(255,215,0,0.4);
+            text-transform: uppercase;
+        }
+        .gameover-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 12px 40px rgba(255,215,0,0.7);
+        }
+        .gameover-hint {
+            color: #555;
+            font-size: 0.75rem;
+            margin-top: 10px;
+        }
+
+        /* Header */
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            position: relative;
+            z-index: 1;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ratinho-logo {
+            font-size: 3.5rem;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 15px rgba(255,215,0,0.7));
+            animation: iconFloat 2s ease-in-out infinite;
+            line-height: 1;
+        }
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .title-text {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 1.3rem;
+            background: linear-gradient(180deg, #ffd700 0%, #ffb300 50%, #ffd700 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+        }
+        .title-text small {
+            font-size: 0.48rem;
+            display: block;
+            -webkit-text-fill-color: #ffd700;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+        .config-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+        .config-btn:hover {
+            background: rgba(255,215,0,0.25);
+            box-shadow: 0 0 25px rgba(255,215,0,0.6);
+            transform: rotate(45deg);
+        }
+
+        /* Saldo */
+        .balance-box {
+            background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(30,0,0,0.85) 100%);
+            border-radius: 18px;
+            padding: 14px 22px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #ffd700;
+            position: relative;
+            z-index: 1;
+            box-shadow: inset 0 2px 12px rgba(0,0,0,0.6);
+            transition: all 0.3s;
+        }
+        .balance-box.danger {
+            border-color: #ff1a1a;
+            animation: dangerPulse 0.5s infinite;
+        }
+        @keyframes dangerPulse {
+            0%, 100% { border-color: #ff1a1a; box-shadow: inset 0 2px 12px rgba(255,0,0,0.4); }
+            50% { border-color: #ff5555; box-shadow: inset 0 2px 25px rgba(255,0,0,0.7); }
+        }
+        .balance-label {
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .balance-value {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 1.9rem;
+            color: #ffd700;
+            text-shadow: 0 0 25px rgba(255,215,0,0.7);
+            transition: all 0.3s;
+        }
+        .balance-value.zero {
+            color: #ff1a1a;
+            text-shadow: 0 0 25px rgba(255,0,0,0.9);
+            animation: zeroFlash 0.35s infinite;
+        }
+        @keyframes zeroFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        /* Slots */
+        .slot-section {
+            background: linear-gradient(180deg, #1a0000 0%, #0a0000 100%);
+            border-radius: 20px;
+            padding: 26px 14px;
+            margin-bottom: 18px;
+            border: 3px solid #ffd700;
+            position: relative;
+            z-index: 1;
+            box-shadow: 
+                inset 0 0 50px rgba(0,0,0,0.9),
+                0 0 30px rgba(255,0,0,0.35);
+        }
+        .reels-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+        .reel-box {
+            background: #fff;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 
+                0 0 0 3px #ffd700,
+                0 0 0 7px #8b0000,
+                0 10px 30px rgba(0,0,0,0.6);
+            position: relative;
+        }
+        .reel {
+            width: 105px;
+            height: 105px;
+            background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 50%, #ffffff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-size: 4.5rem;
+        }
+        .reel::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, 
+                rgba(0,0,0,0.55) 0%, 
+                transparent 28%, 
+                transparent 72%, 
+                rgba(0,0,0,0.55) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .reel-content {
+            position: relative;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .reel.spinning .reel-content {
+            animation: slotSpin 0.05s linear infinite;
+        }
+        @keyframes slotSpin {
+            0% { transform: translateY(-70px); opacity: 0.15; }
+            50% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(70px); opacity: 0.15; }
+        }
+
+        .result-msg {
+            text-align: center;
+            margin-top: 16px;
+            min-height: 30px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            position: relative;
+            z-index: 1;
+        }
+        .msg-win {
+            color: #ffd700;
+            text-shadow: 0 0 25px rgba(255,215,0,0.9);
+            animation: winPulse 0.8s infinite;
+        }
+        @keyframes winPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .msg-lose { color: #ff5555; }
+        .msg-jackpot {
+            color: #ffd700;
+            font-size: 1.4rem;
+            text-shadow: 
+                0 0 40px rgba(255,215,0,1),
+                0 0 80px rgba(255,0,0,0.9);
+            animation: jackpotFlash 0.4s infinite;
+        }
+        @keyframes jackpotFlash {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        /* Apostas */
+        .bet-section {
+            position: relative;
+            z-index: 1;
+        }
+        .quick-bets {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .chip-btn {
+            flex: 1;
+            padding: 10px 4px;
+            border-radius: 20px;
+            border: 2px solid #ffd700;
+            background: rgba(0,0,0,0.5);
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .chip-btn:hover { background: rgba(255,215,0,0.2); }
+        .chip-btn.active {
+            background: #ffd700;
+            color: #8b0000;
+            box-shadow: 0 0 25px rgba(255,215,0,0.7);
+        }
+        .bet-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .bet-ctrl {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid #ffd700;
+            background: linear-gradient(180deg, #ffd700, #cc8800);
+            color: #5c0000;
+            font-size: 1.5rem;
+            cursor: pointer;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .bet-ctrl:active { transform: scale(0.88); }
+        .bet-input {
+            flex: 1;
+            text-align: center;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #ffd700;
+            border-radius: 22px;
+            padding: 10px;
+            color: #ffd700;
+            font-size: 1.3rem;
+            font-weight: 700;
+            outline: none;
+        }
+        .spin-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 28px;
+            background: linear-gradient(180deg, #ffe44d 0%, #ffb300 40%, #ff8c00 100%);
+            color: #4a0000;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            box-shadow: 
+                0 10px 30px rgba(255,180,0,0.6),
+                0 0 0 3px #ffd700,
+                0 0 0 7px #8b0000;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .spin-btn::after {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: -60%;
+            width: 220%;
+            height: 220%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.5) 50%, transparent 60%);
+            animation: btnShine 2.5s infinite;
+        }
+        @keyframes btnShine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        .spin-btn:active { transform: scale(0.94); }
+        .spin-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .spin-btn.dead {
+            background: linear-gradient(180deg, #666, #333);
+            color: #999;
+            box-shadow: 0 0 0 3px #555, 0 0 0 7px #3d0000;
+        }
+        .spin-btn.dead::after { display: none; }
+
+        /* Modal Config */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: linear-gradient(180deg, #8b0000, #3d0000);
+            border-radius: 22px;
+            padding: 30px 24px;
+            width: 100%;
+            max-width: 380px;
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 80px rgba(255,0,0,0.5);
+        }
+        .modal-box h3 {
+            color: #ffd700;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .modal-label {
+            display: block;
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 14px 0 6px;
+        }
+        .modal-input, .modal-select {
+            width: 100%;
+            padding: 13px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #ffd700;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+        .modal-select option { background: #3d0000; color: #fff; }
+        .modal-btn-row { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btn {
+            flex: 1;
+            padding: 13px;
+            border-radius: 25px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .btn-gold {
+            background: linear-gradient(180deg, #ffd700, #ff8c00);
+            color: #5c0000;
+            border: 2px solid #ffd700;
+        }
+        .btn-outline {
+            background: transparent;
+            color: #ffd700;
+            border: 2px solid #ffd700;
+        }
+        .modal-btn:hover { transform: translateY(-2px); }
+        .alert-box {
+            background: rgba(255,0,0,0.2);
+            border: 1px solid #ff5555;
+            border-radius: 10px;
+            padding: 10px;
+            color: #ff7777;
+            font-size: 0.8rem;
+            margin-top: 14px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .confetti-piece {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            animation: confettiFall 2.8s ease-out forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg) scale(1); opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(100vh) rotate(900deg) scale(0.2); opacity: 0; }
+        }
+
+        /* Placeholder da imagem */
+        .ratinho-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        @media (max-width: 440px) {
+            .reel { width: 85px; height: 85px; font-size: 3.5rem; }
+            .gameover-title { font-size: 2.2rem; }
+            .ratinho-logo { font-size: 2.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="red-flash" id="redFlash"></div>
+    <div class="crack-overlay" id="crackOverlay"></div>
+    <div class="coin-rain" id="coinRain"></div>
+
+    <!-- Game Over Modal -->
+    <div class="gameover-modal" id="gameoverModal">
+        <div class="gameover-card">
+            <span class="gameover-rat">🐭</span>
+            <div class="gameover-title">FALIU!</div>
+            <div class="gameover-subtitle">O ratinho levou tudo...</div>
+            <input type="password" class="gameover-input" id="resetPassword" placeholder="🔒 Senha para recomeçar">
+            <button class="gameover-btn" onclick="resetWithPassword()">🔄 RECOMEÇAR</button>
+            <div class="gameover-hint">Dica: a senha está na engrenagem ⚙️</div>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="game-container" id="gameContainer">
+
+            <!-- Header -->
+            <div class="header-top">
+                <div class="logo-area">
+                    <span class="ratinho-logo">🐭</span>
+                    <div class="title-text">
+                        JOGO DO<br>RATINHO
+                        <small>★ FORTUNE MOUSE ★</small>
+                    </div>
+                </div>
+                <button class="config-btn" onclick="openConfig()" title="Painel de Controle">⚙️</button>
+            </div>
+
+            <!-- Saldo -->
+            <div class="balance-box" id="balanceBox">
+                <span class="balance-label">💰 SALDO</span>
+                <span class="balance-value" id="balanceValue">R$ <span id="balance">100.00</span></span>
+            </div>
+
+            <!-- Roletas -->
+            <div class="slot-section">
+                <div class="reels-row">
+                    <div class="reel-box">
+                        <div class="reel" id="reel1">
+                            <div class="reel-content">🐭</div>
+                        </div>
+                    </div>
+                    <div class="reel-box">
+                        <div class="reel" id="reel2">
+                            <div class="reel-content">🐭</div>
+                        </div>
+                    </div>
+                    <div class="reel-box">
+                        <div class="reel" id="reel3">
+                            <div class="reel-content">🐭</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="result-msg" id="resultMessage"></div>
+            </div>
+
+            <!-- Apostas -->
+            <div class="bet-section">
+                <div class="quick-bets">
+                    <button class="chip-btn" onclick="setBet(1)">R$1</button>
+                    <button class="chip-btn" onclick="setBet(2)">R$2</button>
+                    <button class="chip-btn" onclick="setBet(5)">R$5</button>
+                    <button class="chip-btn" onclick="setBet(10)">R$10</button>
+                    <button class="chip-btn" onclick="setBet(20)">R$20</button>
+                </div>
+                
+                <div class="bet-row">
+                    <button class="bet-ctrl" onclick="adjustBet(-1)">−</button>
+                    <input type="number" class="bet-input" id="betAmount" value="1" min="0.50" step="0.50">
+                    <button class="bet-ctrl" onclick="adjustBet(1)">+</button>
+                </div>
+
+                <button class="spin-btn" id="playButton" onclick="spin()">
+                    🎰 JOGAR AGORA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Config -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal-box">
+            <h3>⚙️ PAINEL DE CONTROLE</h3>
+            
+            <div id="passwordArea">
+                <input type="password" class="modal-input" id="passwordInput" placeholder="🔒 Digite a senha">
+                <button class="modal-btn btn-gold" onclick="verifyPassword()" style="width: 100%; margin-top: 10px;">ACESSAR</button>
+            </div>
+
+            <div id="controlsArea" style="display: none;">
+                <label class="modal-label">🎯 Forçar Resultado</label>
+                <select class="modal-select" id="forceResult">
+                    <option value="">🎲 Aleatório (Padrão)</option>
+                    <option value="win">🏆 GRANDE PRÊMIO (3 Iguais)</option>
+                    <option value="partial">✨ PRÊMIO PARCIAL (2 Iguais)</option>
+                    <option value="lose">💔 DERROTA (Diferentes)</option>
+                </select>
+
+                <label class="modal-label">💰 Definir Saldo</label>
+                <input type="number" class="modal-input" id="newBalance" placeholder="Ex: 500" step="0.01">
+
+                <label class="modal-label">📊 Multiplicador</label>
+                <input type="number" class="modal-input" id="multiplierInput" placeholder="Ex: 2" value="2" step="0.1">
+
+                <div class="modal-btn-row">
+                    <button class="modal-btn btn-gold" onclick="applySettings()">APLICAR</button>
+                    <button class="modal-btn btn-outline" onclick="closeConfig()">FECHAR</button>
+                </div>
+
+                <div class="alert-box">
+                    ⚠️ MODO DEMONSTRAÇÃO - USO EDUCACIONAL<br>
+                    🔑 Senha: <strong>12345</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let balance = 100;
+        let currentBet = 1;
+        let isSpinning = false;
+        let winMultiplier = 2;
+        let forceNextResult = null;
+        let isBankrupt = false;
+        const correctPassword = "12345";
+        const RECOVER_PASSWORD = "12345";
+
+        // Símbolos disponíveis para os rolos
+        const symbols = ['🐭', '💎', '🍀', '👑', '🎰', '💰'];
+
+        function setReelSymbol(reelId, symbol) {
+            const reel = document.getElementById(reelId);
+            const content = reel.querySelector('.reel-content');
+            content.textContent = symbol;
+        }
+
+        // ============ EFEITOS DE FALÊNCIA ============
+        
+        function triggerBankruptEffects() {
+            const flash = document.getElementById('redFlash');
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 600);
+
+            createCracks();
+            createCoinRain();
+
+            const container = document.getElementById('gameContainer');
+            container.classList.add('bankrupt');
+            setTimeout(() => container.classList.remove('bankrupt'), 800);
+
+            const balanceValue = document.getElementById('balanceValue');
+            const balanceBox = document.getElementById('balanceBox');
+            balanceValue.classList.add('zero');
+            balanceBox.classList.add('danger');
+
+            const playBtn = document.getElementById('playButton');
+            playBtn.classList.add('dead');
+            playBtn.textContent = '💀 FALIDO';
+
+            setTimeout(() => {
+                document.getElementById('gameoverModal').classList.add('active');
+                document.getElementById('resetPassword').value = '';
+            }, 1500);
+        }
+
+        function createCracks() {
+            const crackOverlay = document.getElementById('crackOverlay');
+            crackOverlay.innerHTML = '';
+            
+            for (let i = 0; i < 10; i++) {
+                const crack = document.createElement('div');
+                crack.className = 'crack-line';
+                crack.style.cssText = `
+                    left: ${Math.random() * 100}%;
+                    top: ${Math.random() * 100}%;
+                    width: ${80 + Math.random() * 300}px;
+                    height: ${2 + Math.random() * 5}px;
+                    transform: rotate(${Math.random() * 360}deg);
+                    animation-delay: ${i * 0.08}s;
+                `;
+                crackOverlay.appendChild(crack);
+            }
+            
+            crackOverlay.classList.add('active');
+            setTimeout(() => {
+                crackOverlay.classList.remove('active');
+                crackOverlay.innerHTML = '';
+            }, 2000);
+        }
+
+        function createCoinRain() {
+            const coinRain = document.getElementById('coinRain');
+            coinRain.innerHTML = '';
+            
+            const coinEmojis = ['🪙', '💸', '💰', '🐭', '💵'];
+            
+            for (let i = 0; i < 35; i++) {
+                setTimeout(() => {
+                    const coin = document.createElement('div');
+                    coin.className = 'falling-coin';
+                    coin.textContent = coinEmojis[Math.floor(Math.random() * coinEmojis.length)];
+                    coin.style.left = Math.random() * 100 + '%';
+                    coin.style.animationDuration = (1.2 + Math.random() * 2.5) + 's';
+                    coinRain.appendChild(coin);
+                    setTimeout(() => coin.remove(), 3500);
+                }, i * 70);
+            }
+            
+            coinRain.classList.add('active');
+            setTimeout(() => {
+                coinRain.classList.remove('active');
+                coinRain.innerHTML = '';
+            }, 4000);
+        }
+
+        function resetWithPassword() {
+            const password = document.getElementById('resetPassword').value;
+            if (password === RECOVER_PASSWORD) {
+                document.getElementById('gameoverModal').classList.remove('active');
+                
+                const balanceValue = document.getElementById('balanceValue');
+                const balanceBox = document.getElementById('balanceBox');
+                const playBtn = document.getElementById('playButton');
+                
+                balanceValue.classList.remove('zero');
+                balanceBox.classList.remove('danger');
+                playBtn.classList.remove('dead');
+                playBtn.textContent = '🎰 JOGAR AGORA';
+                
+                balance = 100;
+                currentBet = 1;
+                isBankrupt = false;
+                isSpinning = false;
+                forceNextResult = null;
+                
+                document.getElementById('resultMessage').textContent = '';
+                document.getElementById('resultMessage').className = 'result-msg';
+                
+                setReelSymbol('reel1', '🐭');
+                setReelSymbol('reel2', '🐭');
+                setReelSymbol('reel3', '🐭');
+                
+                updateDisplay();
+            } else {
+                alert('❌ SENHA INCORRETA! Tente novamente.');
+                document.getElementById('resetPassword').value = '';
+            }
+        }
+
+        // ============ FUNÇÕES DO JOGO ============
+
+        function createConfetti() {
+            const colors = ['#ffd700', '#ff0000', '#ff6600', '#ffff00', '#ff3366', '#ffaa00'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti-piece';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.width = Math.random() * 14 + 6 + 'px';
+                    confetti.style.height = Math.random() * 14 + 6 + 'px';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+                    confetti.style.animationDuration = Math.random() * 2 + 2.5 + 's';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 3500);
+                }, i * 25);
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('balance').textContent = balance.toFixed(2);
+            document.getElementById('betAmount').value = currentBet;
+            
+            document.querySelectorAll('.chip-btn').forEach(btn => {
+                const val = parseFloat(btn.textContent.replace('R$', '').trim());
+                btn.classList.toggle('active', val === currentBet);
+            });
+
+            const balanceBox = document.getElementById('balanceBox');
+            const balanceValue = document.getElementById('balanceValue');
+            
+            if (balance <= 0) {
+                balanceBox.classList.add('danger');
+                balanceValue.classList.add('zero');
+            } else if (balance < 10) {
+                balanceBox.classList.add('danger');
+                balanceValue.classList.remove('zero');
+            } else {
+                balanceBox.classList.remove('danger');
+                balanceValue.classList.remove('zero');
+            }
+        }
+
+        function adjustBet(amount) {
+            if (isSpinning || isBankrupt) return;
+            currentBet = Math.max(0.50, currentBet + amount);
+            currentBet = Math.round(currentBet * 100) / 100;
+            updateDisplay();
+        }
+
+        function setBet(amount) {
+            if (isSpinning || isBankrupt) return;
+            currentBet = amount;
+            updateDisplay();
+        }
+
+        function spin() {
+            if (isSpinning || isBankrupt) return;
+            if (balance < currentBet) {
+                const msg = document.getElementById('resultMessage');
+                msg.textContent = '⚠️ SALDO INSUFICIENTE';
+                msg.className = 'result-msg msg-lose';
+                return;
+            }
+
+            isSpinning = true;
+            document.getElementById('playButton').disabled = true;
+            balance -= currentBet;
+            updateDisplay();
+            
+            document.getElementById('resultMessage').textContent = '';
+            document.getElementById('resultMessage').className = 'result-msg';
+
+            document.querySelectorAll('.reel').forEach(r => r.classList.add('spinning'));
+
+            let result;
+            if (forceNextResult) {
+                result = getForcedResult();
+                forceNextResult = null;
+            } else {
+                result = getRandomResult();
+            }
+
+            setTimeout(() => {
+                document.querySelectorAll('.reel').forEach(r => r.classList.remove('spinning'));
+                
+                setReelSymbol('reel1', result[0]);
+                setReelSymbol('reel2', result[1]);
+                setReelSymbol('reel3', result[2]);
+                
+                checkWin(result);
+                
+                if (balance <= 0) {
+                    isBankrupt = true;
+                    setTimeout(() => triggerBankruptEffects(), 500);
+                }
+                
+                isSpinning = false;
+                document.getElementById('playButton').disabled = false;
+            }, 1800);
+        }
+
+        function getRandomResult() {
+            return [
+                symbols[Math.floor(Math.random() * symbols.length)],
+                symbols[Math.floor(Math.random() * symbols.length)],
+                symbols[Math.floor(Math.random() * symbols.length)]
+            ];
+        }
+
+        function getForcedResult() {
+            switch(forceNextResult) {
+                case 'win':
+                    const s = symbols[Math.floor(Math.random() * symbols.length)];
+                    return [s, s, s];
+                case 'partial':
+                    const a = symbols[Math.floor(Math.random() * symbols.length)];
+                    const b = symbols.filter(x => x !== a)[Math.floor(Math.random() * (symbols.length - 1))];
+                    const arr = [a, a, b];
+                    return arr.sort(() => Math.random() - 0.5);
+                case 'lose':
+                    const x = symbols[Math.floor(Math.random() * symbols.length)];
+                    const y = symbols.filter(z => z !== x)[Math.floor(Math.random() * (symbols.length - 1))];
+                    const z = symbols.filter(w => w !== x && w !== y)[Math.floor(Math.random() * (symbols.length - 2))];
+                    return [x, y, z];
+                default:
+                    return getRandomResult();
+            }
+        }
+
+        function checkWin(result) {
+            const msg = document.getElementById('resultMessage');
+            
+            if (result[0] === result[1] && result[1] === result[2]) {
+                const win = currentBet * winMultiplier * 3;
+                balance += win;
+                msg.textContent = `🎉 JACKPOT! +R$ ${win.toFixed(2)}`;
+                msg.className = 'result-msg msg-jackpot';
+                createConfetti();
+            } else if (result[0] === result[1] || result[1] === result[2] || result[0] === result[2]) {
+                const win = currentBet * winMultiplier;
+                balance += win;
+                msg.textContent = `✨ GANHOU! +R$ ${win.toFixed(2)}`;
+                msg.className = 'result-msg msg-win';
+            } else {
+                msg.textContent = '😔 NÃO FOI DESSA VEZ';
+                msg.className = 'result-msg msg-lose';
+            }
+            updateDisplay();
+        }
+
+        function openConfig() {
+            document.getElementById('configModal').classList.add('active');
+            document.getElementById('passwordArea').style.display = 'block';
+            document.getElementById('controlsArea').style.display = 'none';
+            document.getElementById('passwordInput').value = '';
+        }
+
+        function closeConfig() {
+            document.getElementById('configModal').classList.remove('active');
+        }
+
+        function verifyPassword() {
+            if (document.getElementById('passwordInput').value === correctPassword) {
+                document.getElementById('passwordArea').style.display = 'none';
+                document.getElementById('controlsArea').style.display = 'block';
+                document.getElementById('multiplierInput').value = winMultiplier;
+            } else {
+                alert('❌ SENHA INCORRETA!');
+            }
+        }
+
+        function applySettings() {
+            forceNextResult = document.getElementById('forceResult').value || null;
+            
+            const nb = parseFloat(document.getElementById('newBalance').value);
+            if (!isNaN(nb) && nb >= 0) {
+                balance = nb;
+                if (balance > 0) {
+                    isBankrupt = false;
+                    const playBtn = document.getElementById('playButton');
+                    playBtn.classList.remove('dead');
+                    playBtn.textContent = '🎰 JOGAR AGORA';
+                    document.getElementById('balanceValue').classList.remove('zero');
+                    document.getElementById('balanceBox').classList.remove('danger');
+                }
+            }
+            
+            const nm = parseFloat(document.getElementById('multiplierInput').value);
+            if (!isNaN(nm) && nm > 0) winMultiplier = nm;
+            
+            updateDisplay();
+            alert('✅ CONFIGURAÇÕES APLICADAS!');
+        }
+
+        document.getElementById('forceResult').addEventListener('change', function() {
+            forceNextResult = this.value || null;
+        });
+
+        document.getElementById('configModal').addEventListener('click', function(e) {
+            if (e.target === this) closeConfig();
+        });
+
+        // Inicializar
+        updateDisplay();
+    </script>
+</body>
+</html>
